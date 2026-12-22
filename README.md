@@ -63,11 +63,23 @@ Slim table for CPC exploratory analysis, so exploration does not rescan the 20 G
 
 Expires 60 days after creation (sandbox default); re-run `sql/eda_slim.sql` to rebuild.
 
+#### Region tables (built from `eda_slim`)
+
+| Table | Built by | Content |
+|---|---|---|
+| `region_map` | `sql/eda_geo_slim.sql` | 33 rows, country/office code to region: US, CN, JP, KR, TW, UK, EU27; EP -> EPO and WO -> PCT (origin unresolved); all other codes are "Other" |
+| `eda_slim_origin` | `sql/eda_origin.sql` | One row per publication: `origin_office` (office of the earliest priority claim; the publishing office if no claim) and `from_claim` |
+| `eda_slim_geo` | `sql/eda_geo_slim.sql`, then `sql/eda_origin.sql` | One row per publication: `office`, `origin_office`, `from_claim`, `applicant_countries`, `inventor_countries`, `subclasses` (distinct 4-character CPC subclasses), flags `has_g06n`, `has_core` (G06N3/0475), `in_pool` (WIPO Branch B pool) |
+
+Region = office of the **first filing** (a proxy for where the invention originates, not the applicant's nationality). The harmonised applicant and inventor country columns are kept but are sparse after 2013 (none for CN and JP publications), so they are not used. Family origin = most frequent first-filing office among its members, preferring national offices over EP and WO. Run order: `eda_slim.sql`, `eda_geo_slim.sql`, `eda_origin.sql`, then the region queries.
+
 ### Result queries (no table is stored)
 
 | File | Output |
 |---|---|
 | `sql/q3_families_per_year.sql` | One row per priority year 2014 to 2025: distinct GenAI families and split by source (`with_g06n3_0475`, `keyword_only`, `cpc_only`), `period` pre/post ChatGPT |
+| `sql/eda_06_region_trend.sql` to `eda_09_origin_coverage.sql` | Region of first filing: families per year and region, region by CPC subclass, where each region's families are published, and origin coverage |
+| `sql/eda_10_region_g06n.sql` | Region of first filing by CPC symbol inside G06N, two periods (for the within-G06N specialisation heatmap) |
 | `sql/q4_hhi_by_applicant.sql` | Per priority year: HHI (0 to 10,000), equivalent number of firms, number of applicants, top 5 shares. Fractional counting, applicant = upper-cased `assignee_harmonized.name` |
 
 ### Lineage
